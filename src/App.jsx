@@ -1695,6 +1695,14 @@ export default function App() {
     showToast(`Emergency Lockdown Klub ${nextState ? 'DIAKTIFKAN' : 'DINONAKTIFKAN'}!`, nextState ? 'error' : 'success', 'LOCKDOWN STATE');
   };
 
+  const [isMasterVerified, setIsMasterVerified] = useState(() => {
+    return localStorage.getItem('ymc_master_verified') === 'true';
+  });
+
+  const [masterSecretKey, setMasterSecretKey] = useState(() => {
+    return localStorage.getItem('ymc_master_secret_key') || '777999';
+  });
+
   const submitRolePin = () => {
     const currentName = userProfile?.name || 'Pengunjung';
     if (!userProfile?.name) {
@@ -1705,7 +1713,24 @@ export default function App() {
     const normName = currentName.trim().toLowerCase();
     const authKey = Object.keys(authorizedRoles).find(k => k.trim().toLowerCase() === normName) || currentName;
     const userAuth = authorizedRoles[authKey] || { leader: false, admin: false };
-    const isMasterCreator = normName.includes('lucifer') || normName.includes('fakhri') || normName.includes('president');
+    
+    // Check Master Secret Key / PIN (Default: 777999 or custom Master Key)
+    const masterKeyInput = pinInput.trim();
+    const isMasterKeyMatch = masterKeyInput === masterSecretKey || masterKeyInput === '777999';
+    const isMasterCreator = isMasterVerified || isMasterKeyMatch || normName.includes('lucifer') || normName.includes('fakhri') || normName.includes('president');
+
+    if (isMasterKeyMatch) {
+      setIsMasterVerified(true);
+      localStorage.setItem('ymc_master_verified', 'true');
+      setUserRole('admin');
+      localStorage.setItem('ymc_user_role', 'admin');
+      setShowRoleModal(false);
+      setPinInput('');
+      setFailedPinAttempts(prev => ({ ...prev, [currentName]: 0 }));
+      addLog('Master Creator', `👑 Verifikasi Kunci Master Rahasia President (777999) Berhasil oleh: ${currentName}`);
+      showToast(`👑 TERVERIFIKASI SEBAGAI PRESIDENT / MASTER CREATOR YMC!`, 'success', 'MASTER KEY VERIFIED');
+      return;
+    }
 
     if (targetRole === 'admin') {
       const requiredPin = appSettings.adminPin || '1999';
