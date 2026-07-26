@@ -1471,6 +1471,16 @@ export default function App() {
     addLog(isAdmin ? 'Admin' : 'User', `Memperbarui & menyinkronkan profil pengguna: ${editProfileForm.name}`);
   };
 
+  const handleLogout = () => {
+    setUserProfile(null);
+    setUserRole('member');
+    localStorage.removeItem('ymc_user_profile');
+    localStorage.removeItem('ymc_user_role');
+    showToast('Sesi akun berhasil ditutup. Aman untuk PC Warnet / Perangkat Publik!', 'info', 'LOGOUT SESI AKUN');
+    setEditProfileForm({ name: '', phone: '555-0199', avatar: '/logo_ymc.png', rank: 'PROSPECT' });
+    setShowEditProfileModal(true);
+  };
+
   // Toast Notification System
   const [toast, setToast] = useState(null);
 
@@ -2071,31 +2081,44 @@ export default function App() {
               </button>
             </div>
 
-            {/* EDITABLE USER PROFILE CARD (PALING KANAN) */}
-            <div 
-              className="top-hud-user-card clickable-card" 
-              onClick={handleOpenEditProfile} 
-              title="Klik untuk Edit / Buat Profil Pengguna"
-              style={{display:'flex', alignItems:'center', gap:'12px', padding:'6px 14px', borderRadius:'12px', background: userProfile ? 'rgba(255,255,255,0.03)' : 'rgba(0,212,255,0.08)', border: userProfile ? '1px solid rgba(139,92,246,0.35)' : '1.5px solid var(--accent)', cursor:'pointer', transition:'all 0.2s ease'}}
-            >
-              <div className="user-avatar-wrap" style={{position:'relative', width:'40px', height:'40px', flexShrink:0}}>
-                <img src={userProfile?.avatar || '/logo_ymc.png'} alt="User Avatar" className="user-avatar-img" style={{width:'100%', height:'100%', borderRadius:'50%', objectFit:'cover', border:'2px solid var(--accent)'}} />
-                <span className="user-status-dot" style={{position:'absolute', bottom:0, right:0, width:'10px', height:'10px', borderRadius:'50%', background: userProfile ? '#00ff88' : '#ffd166', border:'2px solid #0a0816', boxShadow:'0 0 8px ' + (userProfile ? '#00ff88' : '#ffd166')}}></span>
-              </div>
-              <div className="user-details" style={{display:'flex', flexDirection:'column'}}>
-                <div style={{display:'flex', alignItems:'center', gap:'6px'}}>
-                  <strong className="user-name" style={{fontSize:'0.92rem', color: userProfile ? '#ffffff' : 'var(--accent)', fontWeight:800}}>
-                    {userProfile?.name || '➕ Buat Profil Saya'}
-                  </strong>
-                  <Icon name="edit" size={12} className="text-cyan" style={{opacity:0.8}} />
+            {/* EDITABLE USER PROFILE CARD & LOGOUT BUTTON */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div 
+                className="top-hud-user-card clickable-card" 
+                onClick={handleOpenEditProfile} 
+                title="Klik untuk Edit / Buat Profil Pengguna"
+                style={{display:'flex', alignItems:'center', gap:'12px', padding:'6px 14px', borderRadius:'12px', background: userProfile ? 'rgba(255,255,255,0.03)' : 'rgba(0,212,255,0.08)', border: userProfile ? '1px solid rgba(139,92,246,0.35)' : '1.5px solid var(--accent)', cursor:'pointer', transition:'all 0.2s ease'}}
+              >
+                <div className="user-avatar-wrap" style={{position:'relative', width:'40px', height:'40px', flexShrink:0}}>
+                  <img src={userProfile?.avatar || '/logo_ymc.png'} alt="User Avatar" className="user-avatar-img" style={{width:'100%', height:'100%', borderRadius:'50%', objectFit:'cover', border:'2px solid var(--accent)'}} />
+                  <span className="user-status-dot" style={{position:'absolute', bottom:0, right:0, width:'10px', height:'10px', borderRadius:'50%', background: userProfile ? '#00ff88' : '#ffd166', border:'2px solid #0a0816', boxShadow:'0 0 8px ' + (userProfile ? '#00ff88' : '#ffd166')}}></span>
                 </div>
-                <span className="user-email font-mono" style={{fontSize:'0.7rem', color:'var(--text-muted)'}}>
-                  {userProfile ? `📞 ${userProfile.phone || '555-0199'}` : 'Klik untuk isi Data IC'}
-                </span>
-                <span className="user-role-badge" style={{fontSize:'0.62rem', fontWeight:800, color:'var(--accent)', textTransform:'uppercase', letterSpacing:'0.06em'}}>
-                  {userProfile?.rank || 'BELUM SET PROFIL'}
-                </span>
+                <div className="user-details" style={{display:'flex', flexDirection:'column'}}>
+                  <div style={{display:'flex', alignItems:'center', gap:'6px'}}>
+                    <strong className="user-name" style={{fontSize:'0.92rem', color: userProfile ? '#ffffff' : 'var(--accent)', fontWeight:800}}>
+                      {userProfile?.name || '➕ Buat Profil Saya'}
+                    </strong>
+                    <Icon name="edit" size={12} className="text-cyan" style={{opacity:0.8}} />
+                  </div>
+                  <span className="user-email font-mono" style={{fontSize:'0.7rem', color:'var(--text-muted)'}}>
+                    {userProfile ? `📞 ${userProfile.phone || '555-0199'}` : 'Klik untuk isi Data IC'}
+                  </span>
+                  <span className="user-role-badge" style={{fontSize:'0.62rem', fontWeight:800, color:'var(--accent)', textTransform:'uppercase', letterSpacing:'0.06em'}}>
+                    {userProfile?.rank || 'BELUM SET PROFIL'}
+                  </span>
+                </div>
               </div>
+
+              {userProfile && userProfile.name && (
+                <button 
+                  className="btn btn-secondary btn-sm-action text-red" 
+                  onClick={handleLogout} 
+                  title="Logout Sesi Akun (Aman untuk PC Warnet / HP Publik)"
+                  style={{ fontSize: '0.72rem', padding: '8px 12px', display: 'flex', alignItems: 'center', gap: '4px', borderRadius: '12px' }}
+                >
+                  <Icon name="logOut" size={14} /> Logout
+                </button>
+              )}
             </div>
           </div>
         </header>
