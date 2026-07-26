@@ -1471,13 +1471,78 @@ export default function App() {
     addLog(isAdmin ? 'Admin' : 'User', `Memperbarui & menyinkronkan profil pengguna: ${editProfileForm.name}`);
   };
 
+  const [authMode, setAuthMode] = useState('register'); // 'login' | 'register'
+  const [authLoginForm, setAuthLoginForm] = useState({ identifier: '', password: '' });
+
+  const handleLoginSubmit = (e) => {
+    e.preventDefault();
+    const inputId = authLoginForm.identifier.trim().toLowerCase();
+    const inputPass = authLoginForm.password.trim();
+
+    if (!inputId) {
+      showToast('Masukkan Nama IC / No. HP terlebih dahulu!', 'error', 'LOGIN GAGAL');
+      return;
+    }
+
+    // Master Creator President bypass
+    if ((inputId.includes('lucifer') || inputId.includes('fakhri') || inputId.includes('president')) && (inputPass === '777999' || inputPass === '1999')) {
+      const masterProfile = {
+        name: 'LUCIFER',
+        phone: '555-0100',
+        rank: 'PRESIDENT',
+        avatar: '/president.png',
+        password: inputPass
+      };
+      setUserProfile(masterProfile);
+      localStorage.setItem('ymc_user_profile', JSON.stringify(masterProfile));
+      setIsMasterVerified(true);
+      localStorage.setItem('ymc_master_verified', 'true');
+      setUserRole('admin');
+      localStorage.setItem('ymc_user_role', 'admin');
+      setShowEditProfileModal(false);
+      showToast('👑 Selamat datang kembali, President LUCIFER! Akses Master Unlocked.', 'success', 'LOGIN MASTER SUCCESS');
+      return;
+    }
+
+    // Search in roster
+    const foundUser = roster.find(m => 
+      m.name?.toLowerCase().trim() === inputId ||
+      m.phone?.toLowerCase().trim() === inputId
+    );
+
+    if (!foundUser) {
+      showToast('Akun Karakter IC tidak ditemukan di Roster! Silakan klik "Daftar Akun Baru".', 'error', 'AKUN TIDAK DITEMUKAN');
+      return;
+    }
+
+    if (foundUser.password && foundUser.password !== inputPass) {
+      showToast('Password Akun Salah! Periksa kembali kata sandi Anda.', 'error', 'PASSWORD SALAH');
+      return;
+    }
+
+    const matchedProfile = {
+      name: foundUser.name,
+      phone: foundUser.phone || '555-0199',
+      rank: foundUser.rank || 'MEMBER',
+      avatar: foundUser.avatar || '/logo_ymc.png',
+      password: foundUser.password || inputPass
+    };
+
+    setUserProfile(matchedProfile);
+    localStorage.setItem('ymc_user_profile', JSON.stringify(matchedProfile));
+    setShowEditProfileModal(false);
+    showToast(`Selamat datang kembali, ${foundUser.name}! Profil berhasil dimuat.`, 'success', 'LOGIN SUCCESS');
+    addLog('User', `Member '${foundUser.name}' berhasil login ke akun dari perangkat baru.`);
+  };
+
   const handleLogout = () => {
     setUserProfile(null);
     setUserRole('member');
     localStorage.removeItem('ymc_user_profile');
     localStorage.removeItem('ymc_user_role');
     showToast('Sesi akun berhasil ditutup. Aman untuk PC Warnet / Perangkat Publik!', 'info', 'LOGOUT SESI AKUN');
-    setEditProfileForm({ name: '', phone: '555-0199', avatar: '/logo_ymc.png', rank: 'PROSPECT' });
+    setEditProfileForm({ name: '', phone: '555-0199', avatar: '/logo_ymc.png', rank: 'PROSPECT', password: '' });
+    setAuthMode('login');
     setShowEditProfileModal(true);
   };
 
@@ -2360,107 +2425,172 @@ export default function App() {
         </div>
       )}
 
-      {/* EDIT USER PROFILE MODAL */}
+      {/* EDIT / AUTH USER PROFILE MODAL */}
       {showEditProfileModal && (
         <div className="modal-overlay animate-fade-in" onClick={() => (!userProfile || !userProfile.name) ? null : setShowEditProfileModal(false)}>
-          <div className="modal-content glass-panel-glow form-premium" onClick={e => e.stopPropagation()} style={{maxWidth:'480px', width:'100%', padding:'28px', borderRadius:'18px'}}>
-            <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'20px', paddingBottom:'12px', borderBottom:'1px solid rgba(139,92,246,0.3)'}}>
-              <h3 className="neon-text" style={{display:'flex', alignItems:'center', gap:'8px', margin:0}}>
-                <Icon name="user" size={20} className="text-cyan" /> {(!userProfile || !userProfile.name) ? 'Lengkapi Profil Karakter Anda' : 'Edit Profil Pengguna'}
+          <div className="modal-content glass-panel-glow form-premium" onClick={e => e.stopPropagation()} style={{maxWidth:'500px', width:'100%', padding:'28px', borderRadius:'20px'}}>
+            
+            {/* Header Title */}
+            <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'16px', paddingBottom:'12px', borderBottom:'1px solid rgba(139,92,246,0.3)'}}>
+              <h3 className="neon-text" style={{display:'flex', alignItems:'center', gap:'8px', margin:0, fontSize: '1.1rem'}}>
+                <Icon name="user" size={20} className="text-cyan" /> Portal Akses Member YMC
               </h3>
               {(userProfile && userProfile.name) && <button className="toast-close-btn" onClick={() => setShowEditProfileModal(false)}>✕</button>}
             </div>
 
-            {(!userProfile || !userProfile.name) && (
-              <div style={{background:'rgba(255,193,7,0.1)', padding:'12px 14px', borderRadius:'12px', border:'1px solid rgba(255,193,7,0.3)', marginBottom:'18px', display:'flex', alignItems:'center', gap:'10px'}}>
-                <span style={{fontSize:'1.3rem'}}>⚠️</span>
-                <div>
-                  <div style={{fontWeight:800, color:'#ffd166', fontSize:'0.82rem', fontFamily:'var(--font-mono)'}}>REGISTRASI PROFIL WAJIB</div>
-                  <div style={{fontSize:'0.78rem', color:'var(--text-soft)', marginTop:'2px'}}>
-                    Silakan lengkapi profil karakter IC Anda terlebih dahulu untuk membuka akses ke sistem YMC.
+            {/* Mode Switcher Tabs: Login vs Register */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '20px', background: 'rgba(255,255,255,0.04)', padding: '4px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.08)' }}>
+              <button 
+                type="button" 
+                className={`btn ${authMode === 'login' ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setAuthMode('login')}
+                style={{ fontSize: '0.82rem', padding: '8px', borderRadius: '8px', fontWeight: 800 }}
+              >
+                🔑 Login Akun
+              </button>
+              <button 
+                type="button" 
+                className={`btn ${authMode === 'register' ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setAuthMode('register')}
+                style={{ fontSize: '0.82rem', padding: '8px', borderRadius: '8px', fontWeight: 800 }}
+              >
+                📝 Daftar Akun Baru
+              </button>
+            </div>
+
+            {authMode === 'login' ? (
+              /* FORM LOGIN AKUN */
+              <form onSubmit={handleLoginSubmit}>
+                <div className="form-group" style={{marginBottom:'16px'}}>
+                  <label className="form-label" style={{ color: 'var(--accent)', fontWeight: 800 }}>Nama Karakter IC atau No. HP IC</label>
+                  <input 
+                    type="text" 
+                    className="form-input" 
+                    required 
+                    value={authLoginForm.identifier} 
+                    onChange={e => setAuthLoginForm({ ...authLoginForm, identifier: e.target.value })} 
+                    placeholder="Masukkan Nama IC (misal: LUCIFER / Smith) atau No HP..." 
+                  />
+                </div>
+
+                <div className="form-group" style={{marginBottom:'24px'}}>
+                  <label className="form-label" style={{ color: 'var(--accent)', fontWeight: 800 }}>Password / PIN Akun Rahasia</label>
+                  <input 
+                    type="password" 
+                    className="form-input font-mono" 
+                    value={authLoginForm.password} 
+                    onChange={e => setAuthLoginForm({ ...authLoginForm, password: e.target.value })} 
+                    placeholder="Masukkan Password Akun atau PIN Master (777999)..." 
+                  />
+                  <p className="text-muted text-xs" style={{marginTop:'6px', margin:0}}>
+                    💡 Untuk President LUCIFER, masukkan PIN Master <strong>777999</strong> atau <strong>1999</strong> untuk membuka Hak Akses Master.
+                  </p>
+                </div>
+
+                <div className="modal-buttons" style={{display:'flex', gap:'12px', justifyContent:'flex-end'}}>
+                  {(userProfile && userProfile.name) && (
+                    <button type="button" className="btn btn-secondary" onClick={() => setShowEditProfileModal(false)}>Batal</button>
+                  )}
+                  <button type="submit" className="btn btn-primary btn-shimmer" style={{flex: 1, padding:'12px', fontSize: '0.92rem', fontWeight: 900}}>
+                    🔑 MASUK KE AKUN SAYA
+                  </button>
+                </div>
+              </form>
+            ) : (
+              /* FORM REGISTRASI / EDIT PROFIL */
+              <form onSubmit={handleSaveProfile}>
+
+                <div className="form-group" style={{marginBottom:'16px'}}>
+                  <label className="form-label">Nama Karakter IC</label>
+                  <input 
+                    type="text" 
+                    className="form-input" 
+                    required 
+                    value={editProfileForm.name} 
+                    onChange={e => setEditProfileForm({ ...editProfileForm, name: e.target.value })} 
+                    placeholder="Misal: Young Jii..." 
+                  />
+                </div>
+
+                <div className="form-group" style={{marginBottom:'16px'}}>
+                  <label className="form-label">No. HP IC (Handphone)</label>
+                  <input 
+                    type="text" 
+                    className="form-input font-mono" 
+                    required 
+                    value={editProfileForm.phone || ''} 
+                    onChange={e => setEditProfileForm({ ...editProfileForm, phone: e.target.value })} 
+                    placeholder="Misal: 555-0199..." 
+                  />
+                </div>
+
+                <div className="form-group" style={{marginBottom:'16px'}}>
+                  <label className="form-label">Password / PIN Akun Rahasia Saya</label>
+                  <input 
+                    type="password" 
+                    className="form-input font-mono" 
+                    value={editProfileForm.password || ''} 
+                    onChange={e => setEditProfileForm({ ...editProfileForm, password: e.target.value })} 
+                    placeholder="Buat password akun Anda (misal: 123456)..." 
+                  />
+                  <p className="text-muted text-xs" style={{marginTop:'4px', margin:0}}>
+                    Password ini digunakan untuk login kembali jika Anda berpindah ke PC Warnet atau HP lain.
+                  </p>
+                </div>
+
+                <div className="form-group" style={{marginBottom:'16px'}}>
+                  <label className="form-label">Jabatan / Title</label>
+                  <select 
+                    className="form-select" 
+                    value={editProfileForm.rank} 
+                    onChange={e => setEditProfileForm({ ...editProfileForm, rank: e.target.value })}
+                  >
+                    <option value="PRESIDENT">PRESIDENT</option>
+                    <option value="VICE PRESIDENT">VICE PRESIDENT</option>
+                    <option value="SGT. AT ARMS">SGT. AT ARMS</option>
+                    <option value="ROAD CAPTAIN">ROAD CAPTAIN</option>
+                    <option value="TREASURER">TREASURER</option>
+                    <option value="ENFORCER">ENFORCER</option>
+                    <option value="PATCHED MEMBER">PATCHED MEMBER</option>
+                    <option value="PROSPECT">PROSPECT</option>
+                  </select>
+                </div>
+
+                <div className="form-group" style={{marginBottom:'20px'}}>
+                  <label className="form-label">Foto Profil Avatar</label>
+                  <div style={{display:'flex', alignItems:'center', gap:'14px', marginBottom:'12px', padding:'12px', background:'rgba(255,255,255,0.03)', borderRadius:'12px', border:'1px solid rgba(255,255,255,0.06)'}}>
+                    <img src={editProfileForm.avatar || '/president.png'} alt="Preview Avatar" style={{width:'56px', height:'56px', borderRadius:'50%', objectFit:'cover', border:'2px solid var(--accent)', flexShrink:0}} />
+                    <div style={{flex:1}}>
+                      <label className="btn btn-primary btn-sm-action cursor-pointer" style={{display:'inline-flex', alignItems:'center', gap:'6px', fontSize:'0.78rem', padding:'8px 14px'}}>
+                        <Icon name="upload" size={14} /> Upload Foto dari Galeri
+                        <input type="file" accept="image/*" onChange={handleFileUpload} style={{display:'none'}} />
+                      </label>
+                      <p className="text-muted text-xs" style={{marginTop:'6px', margin:0}}>Pilih file foto dari laptop/HP (Max 5MB)</p>
+                    </div>
+                  </div>
+                  <input 
+                    type="text" 
+                    className="form-input" 
+                    value={editProfileForm.avatar} 
+                    onChange={e => setEditProfileForm({ ...editProfileForm, avatar: e.target.value })} 
+                    placeholder="atau masukkan URL foto kustom..." 
+                  />
+                  <div style={{display:'flex', gap:'8px', marginTop:'8px', alignItems:'center'}}>
+                    <span className="text-muted text-xs font-mono">Default:</span>
+                    <button type="button" className="badge badge-primary cursor-pointer" onClick={() => setEditProfileForm({...editProfileForm, avatar: '/logo_ymc.png'})}>Logo YMC</button>
                   </div>
                 </div>
-              </div>
+
+                <div className="modal-buttons" style={{display:'flex', gap:'12px', justifyContent:'flex-end', marginTop:'24px'}}>
+                  {(userProfile && userProfile.name) && (
+                    <button type="button" className="btn btn-secondary" onClick={() => setShowEditProfileModal(false)}>Batal</button>
+                  )}
+                  <button type="submit" className="btn btn-primary btn-shimmer" style={{flex: (!userProfile || !userProfile.name) ? 1 : 'none', padding:'12px'}}>
+                    {(!userProfile || !userProfile.name) ? '✅ SIMPAN PROFIL & MASUK CLUBHOUSE' : 'Simpan Perubahan'}
+                  </button>
+                </div>
+              </form>
             )}
-
-            <form onSubmit={handleSaveProfile}>
-
-              <div className="form-group" style={{marginBottom:'16px'}}>
-                <label className="form-label">Nama Karakter IC</label>
-                <input 
-                  type="text" 
-                  className="form-input" 
-                  required 
-                  value={editProfileForm.name} 
-                  onChange={e => setEditProfileForm({ ...editProfileForm, name: e.target.value })} 
-                  placeholder="Misal: Young Jii..." 
-                />
-              </div>
-
-              <div className="form-group" style={{marginBottom:'16px'}}>
-                <label className="form-label">No. HP IC (Handphone)</label>
-                <input 
-                  type="text" 
-                  className="form-input font-mono" 
-                  required 
-                  value={editProfileForm.phone || ''} 
-                  onChange={e => setEditProfileForm({ ...editProfileForm, phone: e.target.value })} 
-                  placeholder="Misal: 555-0199..." 
-                />
-              </div>
-
-              <div className="form-group" style={{marginBottom:'16px'}}>
-                <label className="form-label">Jabatan / Title</label>
-                <select 
-                  className="form-select" 
-                  value={editProfileForm.rank} 
-                  onChange={e => setEditProfileForm({ ...editProfileForm, rank: e.target.value })}
-                >
-                  <option value="PRESIDENT">PRESIDENT</option>
-                  <option value="VICE PRESIDENT">VICE PRESIDENT</option>
-                  <option value="SGT. AT ARMS">SGT. AT ARMS</option>
-                  <option value="ROAD CAPTAIN">ROAD CAPTAIN</option>
-                  <option value="TREASURER">TREASURER</option>
-                  <option value="ENFORCER">ENFORCER</option>
-                  <option value="PATCHED MEMBER">PATCHED MEMBER</option>
-                  <option value="PROSPECT">PROSPECT</option>
-                </select>
-              </div>
-
-              <div className="form-group" style={{marginBottom:'20px'}}>
-                <label className="form-label">Foto Profil Avatar</label>
-                <div style={{display:'flex', alignItems:'center', gap:'14px', marginBottom:'12px', padding:'12px', background:'rgba(255,255,255,0.03)', borderRadius:'12px', border:'1px solid rgba(255,255,255,0.06)'}}>
-                  <img src={editProfileForm.avatar || '/president.png'} alt="Preview Avatar" style={{width:'56px', height:'56px', borderRadius:'50%', objectFit:'cover', border:'2px solid var(--accent)', flexShrink:0}} />
-                  <div style={{flex:1}}>
-                    <label className="btn btn-primary btn-sm-action cursor-pointer" style={{display:'inline-flex', alignItems:'center', gap:'6px', fontSize:'0.78rem', padding:'8px 14px'}}>
-                      <Icon name="upload" size={14} /> Upload Foto dari Galeri
-                      <input type="file" accept="image/*" onChange={handleFileUpload} style={{display:'none'}} />
-                    </label>
-                    <p className="text-muted text-xs" style={{marginTop:'6px', margin:0}}>Pilih file foto dari laptop/HP (Max 5MB)</p>
-                  </div>
-                </div>
-                <input 
-                  type="text" 
-                  className="form-input" 
-                  value={editProfileForm.avatar} 
-                  onChange={e => setEditProfileForm({ ...editProfileForm, avatar: e.target.value })} 
-                  placeholder="atau masukkan URL foto kustom..." 
-                />
-                <div style={{display:'flex', gap:'8px', marginTop:'8px', alignItems:'center'}}>
-                  <span className="text-muted text-xs font-mono">Default:</span>
-                  <button type="button" className="badge badge-primary cursor-pointer" onClick={() => setEditProfileForm({...editProfileForm, avatar: '/logo_ymc.png'})}>Logo YMC</button>
-                </div>
-              </div>
-
-              <div className="modal-buttons" style={{display:'flex', gap:'12px', justifyContent:'flex-end', marginTop:'24px'}}>
-                {(userProfile && userProfile.name) && (
-                  <button type="button" className="btn btn-secondary" onClick={() => setShowEditProfileModal(false)}>Batal</button>
-                )}
-                <button type="submit" className="btn btn-primary btn-shimmer" style={{flex: (!userProfile || !userProfile.name) ? 1 : 'none', padding:'12px'}}>
-                  {(!userProfile || !userProfile.name) ? '✅ SIMPAN PROFIL & MASUK CLUBHOUSE' : 'Simpan Perubahan'}
-                </button>
-              </div>
-            </form>
           </div>
         </div>
       )}
