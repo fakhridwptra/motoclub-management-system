@@ -1702,8 +1702,10 @@ export default function App() {
       return;
     }
 
-    const userAuth = authorizedRoles[currentName] || { leader: false, admin: false };
-    const isMasterCreator = currentName.toLowerCase() === 'lucifer' || currentName.toLowerCase() === 'fakhri' || currentName.toLowerCase() === 'president fakhri';
+    const normName = currentName.trim().toLowerCase();
+    const authKey = Object.keys(authorizedRoles).find(k => k.trim().toLowerCase() === normName) || currentName;
+    const userAuth = authorizedRoles[authKey] || { leader: false, admin: false };
+    const isMasterCreator = normName.includes('lucifer') || normName.includes('fakhri') || normName.includes('president');
 
     if (targetRole === 'admin') {
       const requiredPin = appSettings.adminPin || '1999';
