@@ -2084,6 +2084,11 @@ export default function App() {
                 🔒 Lock / Member Mode
               </button>
             )}
+            {userProfile && userProfile.name && (
+              <button className="btn btn-secondary btn-sm-action w-full text-red" onClick={handleLogout} style={{fontSize:'0.72rem', padding:'6px', display:'flex', alignItems:'center', justifyContent:'center', gap:'4px', marginTop:'4px'}}>
+                <Icon name="logOut" size={13} /> 🚪 Logout Sesi Akun
+              </button>
+            )}
 
           </div>
         </div>
